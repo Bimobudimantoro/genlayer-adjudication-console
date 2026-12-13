@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenLayer Adjudication Console</title>
+<style>
+:root{--bg:#0b1020;--panel:#141b31;--panel2:#1b2440;--text:#eef2ff;--muted:#a9b4d0;--accent:#8b7cff;--green:#35d49a;--red:#ff6b7a;--line:#2a3557}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a2370 0,transparent 60%),var(--bg);color:var(--text)}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 56px}
+header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+h1{font-size:34px;line-height:1.1;margin:0 0 10px}.sub{color:var(--muted);max-width:680px;line-height:1.55}
+.badge{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;background:rgba(255,255,255,.03)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:22px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h2{margin:0 0 8px;font-size:21px}.card p{color:var(--muted);line-height:1.55}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:10px}
+a{color:#b7adff}button,.btn{background:var(--accent);color:white;border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,textarea,select{width:100%;background:#0d1428;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+textarea{min-height:84px;resize:vertical}
+.result{margin-top:16px;border:1px dashed var(--line);border-radius:12px;padding:14px;color:var(--muted);line-height:1.55;white-space:pre-wrap}
+.ok{color:var(--green);font-weight:700}.warn{color:#ffd166;font-weight:700}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
+.step{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:14px}.step b{display:block;margin-bottom:6px}.step span{color:var(--muted);line-height:1.5;font-size:14px}
+footer{color:var(--muted);margin-top:28px;line-height:1.6;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div>
+<span class="badge">Built on GenLayer Studio Next</span>
+<h1>GenLayer Adjudication Console</h1>
+<p class="sub">One console for the two decisions smart contracts normally cannot make: whether agent work meets written acceptance criteria, and whether a prediction came true from public evidence. GenLayer validators read the evidence, apply natural language criteria, and commit one shared outcome on-chain.</p>
+</div>
+<a class="btn" href="https://github.com/Bimobudimantoro/genlayer-adjudication-console">GitHub repository</a>
+</header>
+
+<section class="grid">
+<article class="card">
+<h2>Agent Work Judge</h2>
+<p>Open a task with written criteria, attach public evidence, and let validators return APPROVED, REJECTED, or NEEDS_REVIEW with a reason. Built for bounty payout, freelance escrow, grant milestones, and agent reputation.</p>
+<div class="mono">0xaf3816028eEf12c303102B936887B8D93A03F035</div>
+<div class="row">
+<a class="btn" href="https://explorer-studio-next.genlayer.com/address/0xaf3816028eEf12c303102B936887B8D93A03F035">Explorer contract</a>
+<a class="btn secondary" href="https://github.com/Bimobudimantoro/genlayer-agent-work-judge">Source code</a>
+</div>
+</article>
+
+<article class="card">
+<h2>Prediction Resolver</h2>
+<p>Fix the question, resolution criteria, and source before anyone takes a side. Validators fetch the source and resolve YES, NO, or UNRESOLVED. Payouts are pro-rata, with a full refund if unresolved.</p>
+<div class="mono">0xC3b1b2e71f257743574a1c53dDE5abb09476A525</div>
+<div class="row">
+<a class="btn" href="https://explorer-studio-next.genlayer.com/address/0xC3b1b2e71f257743574a1c53dDE5abb09476A525">Explorer contract</a>
+<a class="btn secondary" href="https://github.com/Bimobudimantoro/genlayer-prediction-resolver">Source code</a>
+</div>
+<p><span class="ok">Live test passed:</span> market created, YES position of 100 points placed, resolve returned YES, payout_for returned 100. All four transactions FINALIZED with SUCCESS execution.</p>
+<div class="row"><a class="btn secondary" href="https://explorer-studio-next.genlayer.com/tx/0x4618d280d79054b58a472895e75d02e66a90ee517132baf4de6e3405344d9800">Resolve transaction</a></div>
+</article>
+</section>
+
+<section class="card" style="margin-top:16px">
+<h2>Try the adjudication flow</h2>
+<p>This local preview mirrors the contract workflow and prepares the exact inputs used in Studio. The binding verdict always comes from the deployed Intelligent Contract and validator consensus, never from this page.</p>
+<label for="mode">Decision type</label>
+<select id="mode">
+<option value="work">Agent work: judge evidence against criteria</option>
+<option value="market">Prediction market: resolve from a public source</option>
+</select>
+<label for="title">Task title or market question</label>
+<input id="title" value="Does the Prediction Resolver README describe YES, NO, and UNRESOLVED outcomes?">
+<label for="criteria">Written criteria</label>
+<textarea id="criteria">Resolve YES if the source README states that resolve stores YES, NO, or UNRESOLVED with a reason. Resolve NO if the README describes different outcomes. Resolve UNRESOLVED if the source does not mention the outcomes.</textarea>
+<label for="evidence">Evidence or source URL</label>
+<input id="evidence" value="https://raw.githubusercontent.com/Bimobudimantoro/genlayer-prediction-resolver/main/README.md">
+<div class="row">
+<button id="prepare">Prepare contract inputs</button>
+<button class="secondary" id="copy">Copy inputs</button>
+</div>
+<div class="result" id="result">Your prepared inputs will appear here.</div>
+</section>
+
+<section class="steps">
+<div class="step"><b>1. Fix the rules first</b><span>Criteria and evidence source are recorded before judgment, so nobody can move the goalposts after seeing the result.</span></div>
+<div class="step"><b>2. Validators read evidence</b><span>GenVM fetches the public source with gl.nondet.web.render and each validator applies the criteria with its LLM.</span></div>
+<div class="step"><b>3. Equivalence Principle</b><span>Validators must agree on the outcome category and the decisive evidence, not on identical wording.</span></div>
+<div class="step"><b>4. One shared outcome</b><span>The verdict and reason are stored on-chain for escrow, payout, reputation, or market settlement to consume.</span></div>
+</section>
+
+<footer>
+GenLayer is the adjudication layer for the agentic economy. This console is an open-source front end for two deployed Intelligent Contracts on Studio Next. Contract state and validator verdicts are the source of truth; this page does not custody funds or decide outcomes.
+</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function prepared(){
+  const mode=$('mode').value;
+  const title=$('title').value.trim();
+  const criteria=$('criteria').value.trim();
+  const evidence=$('evidence').value.trim();
+  if(mode==='work'){
+    return 'Agent Work Judge inputs\n\ncreate_task title:\n'+title+'\n\ncreate_task criteria:\n'+criteria+'\n\nsubmit_evidence evidence_url:\n'+evidence+'\n\nThen call judge(task_id) and read get_task(task_id).';
+  }
+  return 'Prediction Resolver inputs\n\ncreate_market question:\n'+title+'\n\ncreate_market criteria:\n'+criteria+'\n\ncreate_market source_url:\n'+evidence+'\n\nThen place_position(market_id, side, amount), call resolve(market_id), and read get_market(market_id).';
+}
+$('prepare').addEventListener('click',()=>{$('result').textContent=prepared();});
+$('copy').addEventListener('click',async()=>{
+  const text=prepared();
+  $('result').textContent=text;
+  try{await navigator.clipboard.writeText(text);$('result').textContent=text+'\n\nCopied.';}
+  catch(e){$('result').textContent=text+'\n\nCopy manually from this box.';}
+});
+</script>
+</body>
+</html>
