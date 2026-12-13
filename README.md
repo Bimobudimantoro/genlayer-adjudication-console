@@ -1,6 +1,6 @@
 # GenLayer Adjudication Console
 
-![GenLayer Adjudication Console architecture](architecture.png)
+![GenLayer Adjudication Console architecture](architecture.svg)
 
 **Judgment from public evidence, committed on-chain.**
 

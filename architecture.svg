@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920">
+<rect width="1600" height="920" fill="#0b1020"/>
+<text x="800" y="72" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="bold" fill="#eef2ff">GenLayer Adjudication Console</text>
+<text x="800" y="112" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#a9b4d0">Judgment from public evidence, committed on-chain</text>
+<g font-family="sans-serif">
+<rect x="60" y="190" width="400" height="210" rx="18" fill="#1b2440" stroke="#8b7cff" stroke-width="3"/>
+<text x="260" y="245" text-anchor="middle" font-size="27" font-weight="bold" fill="#eef2ff">1. FIX THE RULES</text>
+<text x="260" y="295" text-anchor="middle" font-size="20" fill="#bec6dc">Task criteria or market</text>
+<text x="260" y="325" text-anchor="middle" font-size="20" fill="#bec6dc">question + resolution rule</text>
+<text x="260" y="355" text-anchor="middle" font-size="20" fill="#bec6dc">+ evidence source URL</text>
+<rect x="60" y="470" width="400" height="210" rx="18" fill="#1b2440" stroke="#8b7cff" stroke-width="3"/>
+<text x="260" y="525" text-anchor="middle" font-size="27" font-weight="bold" fill="#eef2ff">2. SUBMIT EVIDENCE</text>
+<text x="260" y="575" text-anchor="middle" font-size="20" fill="#bec6dc">Public README, repo,</text>
+<text x="260" y="605" text-anchor="middle" font-size="20" fill="#bec6dc">report, or source page</text>
+<text x="260" y="635" text-anchor="middle" font-size="20" fill="#bec6dc">anyone can inspect</text>
+<rect x="600" y="330" width="400" height="220" rx="18" fill="#2a2370" stroke="#8b7cff" stroke-width="3"/>
+<text x="800" y="385" text-anchor="middle" font-size="27" font-weight="bold" fill="#eef2ff">GENLAYER VALIDATORS</text>
+<text x="800" y="430" text-anchor="middle" font-size="20" fill="#bec6dc">gl.nondet.web.render</text>
+<text x="800" y="460" text-anchor="middle" font-size="20" fill="#bec6dc">LLM applies the criteria</text>
+<text x="800" y="490" text-anchor="middle" font-size="20" fill="#bec6dc">Equivalence Principle:</text>
+<text x="800" y="520" text-anchor="middle" font-size="20" fill="#bec6dc">agree on outcome + decisive evidence</text>
+<rect x="1140" y="190" width="400" height="210" rx="18" fill="#143c34" stroke="#35d49a" stroke-width="3"/>
+<text x="1340" y="245" text-anchor="middle" font-size="27" font-weight="bold" fill="#eef2ff">AGENT WORK JUDGE</text>
+<text x="1340" y="295" text-anchor="middle" font-size="20" fill="#bec6dc">APPROVED / REJECTED</text>
+<text x="1340" y="325" text-anchor="middle" font-size="20" fill="#bec6dc">NEEDS_REVIEW + reason</text>
+<text x="1340" y="355" text-anchor="middle" font-size="20" fill="#bec6dc">bounty, escrow, milestones</text>
+<rect x="1140" y="470" width="400" height="210" rx="18" fill="#143c34" stroke="#35d49a" stroke-width="3"/>
+<text x="1340" y="525" text-anchor="middle" font-size="27" font-weight="bold" fill="#eef2ff">PREDICTION RESOLVER</text>
+<text x="1340" y="575" text-anchor="middle" font-size="20" fill="#bec6dc">YES / NO / UNRESOLVED + reason</text>
+<text x="1340" y="605" text-anchor="middle" font-size="20" fill="#bec6dc">pro-rata payout or full refund</text>
+<text x="1340" y="635" text-anchor="middle" font-size="20" fill="#bec6dc">no central resolver</text>
+<g stroke="#8b7cff" stroke-width="5" fill="#8b7cff">
+<line x1="460" y1="295" x2="592" y2="398"/><polygon points="600,402 578,398 588,378" stroke="none"/>
+<line x1="460" y1="575" x2="592" y2="482"/><polygon points="600,478 588,502 578,482" stroke="none"/>
+<line x1="1000" y1="400" x2="1132" y2="302"/><polygon points="1140,298 1118,300 1128,320" stroke="none"/>
+<line x1="1000" y1="480" x2="1132" y2="568"/><polygon points="1140,572 1128,550 1118,570" stroke="none"/>
+</g>
+<rect x="220" y="760" width="1160" height="90" rx="16" fill="#141b31" stroke="#2a3557" stroke-width="2"/>
+<text x="800" y="800" text-anchor="middle" font-size="22" font-weight="bold" fill="#35d49a">Live test: market created -&gt; YES position 100 -&gt; resolve YES -&gt; payout 100</text>
+<text x="800" y="832" text-anchor="middle" font-size="20" fill="#a9b4d0">All four transactions FINALIZED, execution SUCCESS, Studio Next</text>
+</g>
+</svg>
