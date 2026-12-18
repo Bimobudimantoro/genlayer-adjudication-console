@@ -9,20 +9,23 @@
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a2370 0,transparent 60%),var(--bg);color:var(--text)}
 .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 56px}
 header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
-h1{font-size:34px;line-height:1.1;margin:0 0 10px}.sub{color:var(--muted);max-width:680px;line-height:1.55}
+h1{font-size:34px;line-height:1.1;margin:0 0 10px}.sub{color:var(--muted);max-width:700px;line-height:1.55}
 .badge{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;background:rgba(255,255,255,.03)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:22px}
-.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:22px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:16px}
+.grid .card{margin-top:0}
 .card h2{margin:0 0 8px;font-size:21px}.card p{color:var(--muted);line-height:1.55}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:10px}
 a{color:#b7adff}button,.btn{background:var(--accent);color:white;border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block}
 button.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}
+button:disabled{opacity:.5;cursor:wait}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
-input,textarea,select{width:100%;background:#0d1428;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
-textarea{min-height:84px;resize:vertical}
-.result{margin-top:16px;border:1px dashed var(--line);border-radius:12px;padding:14px;color:var(--muted);line-height:1.55;white-space:pre-wrap}
-.ok{color:var(--green);font-weight:700}.warn{color:#ffd166;font-weight:700}
+input,textarea{width:100%;background:#0d1428;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+textarea{min-height:76px;resize:vertical}
+.result{margin-top:16px;border:1px dashed var(--line);border-radius:12px;padding:14px;color:var(--muted);line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.ok{color:var(--green);font-weight:700}.warn{color:#ffd166;font-weight:700}.bad{color:var(--red);font-weight:700}
+.big{font-size:26px;font-weight:800}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
 .step{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:14px}.step b{display:block;margin-bottom:6px}.step span{color:var(--muted);line-height:1.5;font-size:14px}
 footer{color:var(--muted);margin-top:28px;line-height:1.6;font-size:14px}
@@ -32,87 +35,195 @@ footer{color:var(--muted);margin-top:28px;line-height:1.6;font-size:14px}
 <div class="wrap">
 <header>
 <div>
-<span class="badge">Built on GenLayer Studio Next</span>
+<span class="badge">v2, live on GenLayer Studio</span>
 <h1>GenLayer Adjudication Console</h1>
-<p class="sub">One console for the two decisions smart contracts normally cannot make: whether agent work meets written acceptance criteria, and whether a prediction came true from public evidence. GenLayer validators read the evidence, apply natural language criteria, and commit one shared outcome on-chain.</p>
+<p class="sub">This page does not prepare manual instructions. It submits real GenLayer calls from your browser and reads the verdict and payout back from deployed Intelligent Contracts. Validators fetch the public evidence, apply the written criteria, and commit one shared outcome on-chain.</p>
 </div>
 <a class="btn" href="https://github.com/Bimobudimantoro/genlayer-adjudication-console">GitHub repository</a>
 </header>
 
 <section class="grid">
 <article class="card">
-<h2>Agent Work Judge</h2>
-<p>Open a task with written criteria, attach public evidence, and let validators return APPROVED, REJECTED, or NEEDS_REVIEW with a reason. Built for bounty payout, freelance escrow, grant milestones, and agent reputation.</p>
-<div class="mono">0xaf3816028eEf12c303102B936887B8D93A03F035</div>
+<h2>Precedent Court v2, live state</h2>
+<p>Stare decisis for the agentic economy. Every ruling enters an on-chain precedent ledger and must declare FOLLOW, DISTINGUISH, OVERRULE, or NO_PRECEDENT.</p>
+<div class="mono">0x22B14A028099345223EF4c28a92bD72eE494D348</div>
+<div class="result" id="courtState">Reading live contract state from Studio...</div>
 <div class="row">
-<a class="btn" href="https://explorer-studio-next.genlayer.com/address/0xaf3816028eEf12c303102B936887B8D93A03F035">Explorer contract</a>
-<a class="btn secondary" href="https://github.com/Bimobudimantoro/genlayer-agent-work-judge">Source code</a>
+<a class="btn" href="https://explorer-studio.genlayer.com/address/0x22B14A028099345223EF4c28a92bD72eE494D348">Explorer contract</a>
+<a class="btn secondary" href="https://github.com/Bimobudimantoro/genlayer-precedent-court">Source code</a>
 </div>
 </article>
 
 <article class="card">
-<h2>Prediction Resolver</h2>
-<p>Fix the question, resolution criteria, and source before anyone takes a side. Validators fetch the source and resolve YES, NO, or UNRESOLVED. Payouts are pro-rata, with a full refund if unresolved.</p>
+<h2>Prediction Resolver, verdict and payout</h2>
+<p>Question, criteria, and source fixed before anyone takes a side. Validators resolve YES, NO, or UNRESOLVED, and payout is read from the contract.</p>
 <div class="mono">0xC3b1b2e71f257743574a1c53dDE5abb09476A525</div>
+<div class="result" id="marketState">Reading live market and payout from Studio Next...</div>
 <div class="row">
 <a class="btn" href="https://explorer-studio-next.genlayer.com/address/0xC3b1b2e71f257743574a1c53dDE5abb09476A525">Explorer contract</a>
 <a class="btn secondary" href="https://github.com/Bimobudimantoro/genlayer-prediction-resolver">Source code</a>
 </div>
-<p><span class="ok">Live test passed:</span> market created, YES position of 100 points placed, resolve returned YES, payout_for returned 100. All four transactions FINALIZED with SUCCESS execution.</p>
-<div class="row"><a class="btn secondary" href="https://explorer-studio-next.genlayer.com/tx/0x4618d280d79054b58a472895e75d02e66a90ee517132baf4de6e3405344d9800">Resolve transaction</a></div>
 </article>
 </section>
 
-<section class="card" style="margin-top:16px">
-<h2>Try the adjudication flow</h2>
-<p>This local preview mirrors the contract workflow and prepares the exact inputs used in Studio. The binding verdict always comes from the deployed Intelligent Contract and validator consensus, never from this page.</p>
-<label for="mode">Decision type</label>
-<select id="mode">
-<option value="work">Agent work: judge evidence against criteria</option>
-<option value="market">Prediction market: resolve from a public source</option>
-</select>
-<label for="title">Task title or market question</label>
-<input id="title" value="Does the Prediction Resolver README describe YES, NO, and UNRESOLVED outcomes?">
-<label for="criteria">Written criteria</label>
-<textarea id="criteria">Resolve YES if the source README states that resolve stores YES, NO, or UNRESOLVED with a reason. Resolve NO if the README describes different outcomes. Resolve UNRESOLVED if the source does not mention the outcomes.</textarea>
-<label for="evidence">Evidence or source URL</label>
-<input id="evidence" value="https://raw.githubusercontent.com/Bimobudimantoro/genlayer-prediction-resolver/main/README.md">
+<section class="card">
+<h2>File a case and get a verdict, from this page</h2>
+<p>Write the claim and judging criteria, attach a public HTTPS evidence URL, then submit. The page signs with a throwaway in-browser account funded with Studio test GEN, sends <span class="mono" style="padding:2px 6px">file_case</span> to Precedent Court v2, waits for finalization, reads the stored case back, and can then send <span class="mono" style="padding:2px 6px">rule</span> so validators fetch the evidence and store the verdict. No manual Studio steps.</p>
+<label for="claim">Claim</label>
+<textarea id="claim">The linked README says Precedent Court rulings must declare FOLLOW, DISTINGUISH, OVERRULE, or NO_PRECEDENT.</textarea>
+<label for="criteria">Judging criteria</label>
+<textarea id="criteria">Uphold only if the evidence page names all four precedent relations. Reject if any relation is missing. Undecided if the evidence does not mention precedent relations.</textarea>
+<label for="evidence">Evidence URL</label>
+<input id="evidence" value="https://raw.githubusercontent.com/Bimobudimantoro/genlayer-precedent-court/main/README.md">
 <div class="row">
-<button id="prepare">Prepare contract inputs</button>
-<button class="secondary" id="copy">Copy inputs</button>
+<button id="fileBtn">Submit file_case on-chain</button>
+<button id="ruleBtn" class="secondary" disabled>Submit rule and read verdict</button>
 </div>
-<div class="result" id="result">Your prepared inputs will appear here.</div>
+<div class="result" id="fileResult">Nothing submitted yet in this session.</div>
+</section>
+
+<section class="card">
+<h2>Read any verdict or payout</h2>
+<label for="caseId">Precedent Court case id</label>
+<input id="caseId" type="number" min="0" value="14">
+<div class="row"><button id="readCaseBtn" class="secondary">Read verdict from contract</button></div>
+<div class="result" id="caseResult">Verdict will be read live from get_case.</div>
+<label for="marketId">Prediction Resolver market id</label>
+<input id="marketId" type="number" min="0" value="0">
+<label for="payoutAddr">Payout address</label>
+<input id="payoutAddr" value="0xb1d99b3bE5221b96488e5a639e6d25481b8384cF">
+<div class="row"><button id="payoutBtn" class="secondary">Read market and payout_for</button></div>
+<div class="result" id="payoutResult">Payout will be read live from payout_for.</div>
 </section>
 
 <section class="steps">
-<div class="step"><b>1. Fix the rules first</b><span>Criteria and evidence source are recorded before judgment, so nobody can move the goalposts after seeing the result.</span></div>
-<div class="step"><b>2. Validators read evidence</b><span>GenVM fetches the public source with gl.nondet.web.render and each validator applies the criteria with its LLM.</span></div>
-<div class="step"><b>3. Equivalence Principle</b><span>Validators must agree on the outcome category and the decisive evidence, not on identical wording.</span></div>
-<div class="step"><b>4. One shared outcome</b><span>The verdict and reason are stored on-chain for escrow, payout, reputation, or market settlement to consume.</span></div>
+<div class="step"><b>1. Fix the rules first</b><span>Claim, criteria, and evidence source are recorded on-chain before judgment, so nobody can move the goalposts.</span></div>
+<div class="step"><b>2. Validators read evidence</b><span>GenVM fetches the public source and each validator applies the criteria with its LLM.</span></div>
+<div class="step"><b>3. Equivalence Principle</b><span>Validators must agree on the outcome category and decisive evidence, not identical wording.</span></div>
+<div class="step"><b>4. Read the outcome back</b><span>This page reads verdict, precedent relation, reason, and payout from contract state, never from its own guess.</span></div>
 </section>
 
 <footer>
-GenLayer is the adjudication layer for the agentic economy. This console is an open-source front end for two deployed Intelligent Contracts on Studio Next. Contract state and validator verdicts are the source of truth; this page does not custody funds or decide outcomes.
+Honest scope: signing uses an ephemeral in-browser account funded with Studio test GEN through sim_fundAccount, so anyone can try the flow without a wallet. That is a Studio development network convenience, not mainnet custody. The binding verdict always comes from the deployed Intelligent Contract and GenLayer validator consensus. Prediction positions are accounting points, not transferred GEN.
 </footer>
 </div>
-<script>
-const $=id=>document.getElementById(id);
-function prepared(){
-  const mode=$('mode').value;
-  const title=$('title').value.trim();
-  const criteria=$('criteria').value.trim();
-  const evidence=$('evidence').value.trim();
-  if(mode==='work'){
-    return 'Agent Work Judge inputs\n\ncreate_task title:\n'+title+'\n\ncreate_task criteria:\n'+criteria+'\n\nsubmit_evidence evidence_url:\n'+evidence+'\n\nThen call judge(task_id) and read get_task(task_id).';
-  }
-  return 'Prediction Resolver inputs\n\ncreate_market question:\n'+title+'\n\ncreate_market criteria:\n'+criteria+'\n\ncreate_market source_url:\n'+evidence+'\n\nThen place_position(market_id, side, amount), call resolve(market_id), and read get_market(market_id).';
+
+<script type="importmap">
+{"imports":{"genlayer-js":"https://esm.sh/genlayer-js@2.2.1","genlayer-js/chains":"https://esm.sh/genlayer-js@2.2.1/chains"}}
+</script>
+<script type="module">
+import { createClient, createAccount } from "genlayer-js";
+import { studionet, studioDevnet } from "genlayer-js/chains";
+
+const COURT = "0x22B14A028099345223EF4c28a92bD72eE494D348";
+const MARKET = "0xC3b1b2e71f257743574a1c53dDE5abb09476A525";
+const $ = id => document.getElementById(id);
+const account = createAccount();
+const court = createClient({ chain: studionet, endpoint: "https://studio.genlayer.com/api", account });
+const market = createClient({ chain: studioDevnet });
+let filedCaseId = null;
+
+function showCase(el, raw) {
+  const c = typeof raw === "string" ? JSON.parse(raw) : raw;
+  el.innerHTML =
+    '<span class="big">' + (c.verdict || c.status) + '</span>' +
+    (c.precedent_relation ? ' &nbsp;<span class="ok">' + c.precedent_relation + '</span>' : '') +
+    '\nStatus: ' + c.status +
+    '\nClaim: ' + c.claim +
+    (c.reason ? '\nReason: ' + c.reason : '') +
+    (c.counterargument ? '\nCounterargument: ' + c.counterargument : '') +
+    (c.exact_repeat_of ? '\nExact repeat of case: ' + c.exact_repeat_of : '');
+  return c;
 }
-$('prepare').addEventListener('click',()=>{$('result').textContent=prepared();});
-$('copy').addEventListener('click',async()=>{
-  const text=prepared();
-  $('result').textContent=text;
-  try{await navigator.clipboard.writeText(text);$('result').textContent=text+'\n\nCopied.';}
-  catch(e){$('result').textContent=text+'\n\nCopy manually from this box.';}
+
+async function loadLive() {
+  try {
+    const total = Number(await court.readContract({ address: COURT, functionName: "total_cases", args: [] }));
+    const latest = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(total - 1)] });
+    $('courtState').innerHTML = 'Total cases on-chain: <b>' + total + '</b>\nLatest case ' + (total - 1) + ':\n';
+    const d = document.createElement('div'); showCase(d, latest); $('courtState').appendChild(d);
+  } catch (e) { $('courtState').innerHTML = '<span class="bad">Live read failed:</span> ' + e.message; }
+  try {
+    const m = JSON.parse(await market.readContract({ address: MARKET, functionName: "get_market", args: [0n] }));
+    const payout = await market.readContract({ address: MARKET, functionName: "payout_for", args: [0n, m.creator] });
+    $('marketState').innerHTML =
+      '<span class="big">' + m.outcome + '</span> &nbsp;<span class="ok">' + m.status + '</span>' +
+      '\nQuestion: ' + m.question +
+      '\nReason: ' + m.reason +
+      '\nYES total: ' + m.yes_total + ' &nbsp; NO total: ' + m.no_total +
+      '\n<span class="ok">payout_for(0, creator) = ' + String(payout) + ' points</span>';
+  } catch (e) { $('marketState').innerHTML = '<span class="bad">Live read failed:</span> ' + e.message; }
+}
+loadLive();
+
+async function fundSigner() {
+  const r = await fetch("https://studio.genlayer.com/api", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "sim_fundAccount", params: [account.address, "100000000000000000000"] })
+  });
+  if (!r.ok) throw new Error("funding signer failed: HTTP " + r.status);
+}
+
+async function sendWrite(functionName, args, el, label) {
+  el.textContent = label + ': funding ephemeral signer ' + account.address + ' with Studio test GEN...';
+  await fundSigner();
+  const est = await court.estimateTransactionFees();
+  el.textContent = label + ': submitting ' + functionName + ' to Precedent Court v2...';
+  const hash = await court.writeContract({
+    address: COURT, functionName, args, value: 0n,
+    fees: { distribution: est.distribution, feeValue: est.feeValue }
+  });
+  el.innerHTML = label + ': transaction submitted.\n<a href="https://explorer-studio.genlayer.com/tx/' + hash + '">' + hash + '</a>\nWaiting for finalization, validator consensus can take a minute...';
+  const receipt = await court.waitForTransactionReceipt({ hash, waitUntil: "finalized", retries: 180, interval: 5000 });
+  return { hash, receipt };
+}
+
+$('fileBtn').addEventListener('click', async () => {
+  const btn = $('fileBtn'); btn.disabled = true;
+  try {
+    const before = Number(await court.readContract({ address: COURT, functionName: "total_cases", args: [] }));
+    const { hash } = await sendWrite("file_case", [$('claim').value.trim(), $('criteria').value.trim(), $('evidence').value.trim()], $('fileResult'), 'file_case');
+    const after = Number(await court.readContract({ address: COURT, functionName: "total_cases", args: [] }));
+    filedCaseId = after - 1;
+    const stored = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(filedCaseId)] });
+    $('fileResult').innerHTML = '<span class="ok">file_case finalized.</span> Cases ' + before + ' to ' + after + '. New case id ' + filedCaseId + ' read back from contract:\n<a href="https://explorer-studio.genlayer.com/tx/' + hash + '">' + hash + '</a>\n';
+    const d = document.createElement('div'); showCase(d, stored); $('fileResult').appendChild(d);
+    $('caseId').value = filedCaseId;
+    $('ruleBtn').disabled = false;
+  } catch (e) { $('fileResult').innerHTML = '<span class="bad">file_case failed:</span> ' + e.message; }
+  btn.disabled = false;
+});
+
+$('ruleBtn').addEventListener('click', async () => {
+  if (filedCaseId === null) return;
+  const btn = $('ruleBtn'); btn.disabled = true;
+  try {
+    const { hash } = await sendWrite("rule", [BigInt(filedCaseId)], $('fileResult'), 'rule');
+    const stored = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(filedCaseId)] });
+    $('fileResult').innerHTML = '<span class="ok">rule finalized, verdict read back from contract:</span>\n<a href="https://explorer-studio.genlayer.com/tx/' + hash + '">' + hash + '</a>\n';
+    const d = document.createElement('div'); showCase(d, stored); $('fileResult').appendChild(d);
+    loadLive();
+  } catch (e) { $('fileResult').innerHTML = '<span class="bad">rule failed:</span> ' + e.message; }
+  btn.disabled = false;
+});
+
+$('readCaseBtn').addEventListener('click', async () => {
+  try {
+    const id = BigInt($('caseId').value || "0");
+    showCase($('caseResult'), await court.readContract({ address: COURT, functionName: "get_case", args: [id] }));
+  } catch (e) { $('caseResult').innerHTML = '<span class="bad">Read failed:</span> ' + e.message; }
+});
+
+$('payoutBtn').addEventListener('click', async () => {
+  try {
+    const id = BigInt($('marketId').value || "0");
+    const m = JSON.parse(await market.readContract({ address: MARKET, functionName: "get_market", args: [id] }));
+    const payout = await market.readContract({ address: MARKET, functionName: "payout_for", args: [id, $('payoutAddr').value.trim()] });
+    $('payoutResult').innerHTML =
+      '<span class="big">' + (m.outcome || m.status) + '</span> &nbsp;<span class="ok">' + m.status + '</span>' +
+      '\nQuestion: ' + m.question + '\nReason: ' + m.reason +
+      '\n<span class="ok">payout_for(' + String(id) + ', address) = ' + String(payout) + ' points</span>';
+  } catch (e) { $('payoutResult').innerHTML = '<span class="bad">Read failed:</span> ' + e.message; }
 });
 </script>
 </body>
