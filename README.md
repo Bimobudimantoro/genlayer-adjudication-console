@@ -2,56 +2,56 @@
 
 ![GenLayer Adjudication Console architecture](architecture.svg)
 
-**Judgment from public evidence, committed on-chain.**
+**Submit a case from the browser. Validators judge the evidence. Read the verdict and payout back on-chain.**
 
-An open-source web console for two deployed GenLayer Intelligent Contracts that make the decisions normal smart contracts cannot:
+An open-source web console that talks directly to deployed GenLayer Intelligent Contracts. It does not prepare manual instructions: the page submits real calls through `genlayer-js`, waits for validator consensus to finalize, and reads the stored outcome back.
 
-| Decision | Contract | Possible outcomes |
+Live: https://bimobudimantoro.github.io/genlayer-adjudication-console/
+
+Changelog: [CHANGELOG.md](CHANGELOG.md), v1 rejected for manual instructions, v2 submits and reads on-chain.
+
+## What the page does
+
+| Action in the page | Contract call | What you see |
 | --- | --- | --- |
-| Did an agent complete the work to the written acceptance criteria? | **Agent Work Judge** | `APPROVED` / `REJECTED` / `NEEDS_REVIEW` |
-| Did the predicted event happen, according to the agreed public source? | **Prediction Resolver** | `YES` / `NO` / `UNRESOLVED` |
+| Page load | Precedent Court v2 `total_cases`, `get_case(latest)` | live case count and latest verdict, relation, reason |
+| Page load | Prediction Resolver `get_market(0)`, `payout_for(0, creator)` | resolved outcome and payout read from state |
+| Submit file_case on-chain | Precedent Court v2 `file_case(claim, criteria, evidence_url)` | tx hash, finalization, new case read back `OPEN` |
+| Submit rule and read verdict | Precedent Court v2 `rule(case_id)` | validators fetch evidence, verdict stored, page reads `UPHELD` / `REJECTED` / `UNDECIDED` plus FOLLOW / DISTINGUISH / OVERRULE / NO_PRECEDENT |
+| Read any verdict or payout | `get_case(id)`, `get_market(id)`, `payout_for(id, address)` | live state for any id |
 
-Every outcome is stored on-chain with a one-sentence reason from validator consensus.
+Signing is honest and disclosed in the page: an ephemeral in-browser account funded with Studio test GEN through `sim_fundAccount`, so anyone can run the full flow without a wallet. That is a Studio development network convenience, not mainnet custody. Fees come from `estimateTransactionFees`, and every write is verified by reading contract state back after finalization.
 
 ## Why GenLayer
 
 Deterministic contracts are excellent at arithmetic and poor at judgment. Bounty payout, freelance escrow, grant milestones, agent reputation, and prediction markets all depend on reading evidence and applying natural-language rules.
 
-GenLayer is the adjudication layer for the agentic economy. Intelligent Contracts run in GenVM, fetch public web evidence, let AI validators apply the written criteria, and reach consensus under the Equivalence Principle: validators must agree on the outcome category and the decisive evidence, not on identical wording.
+GenLayer is the adjudication layer for the agentic economy. Intelligent Contracts run in GenVM, fetch public web evidence, let AI validators apply the written criteria, and reach consensus under the Equivalence Principle: validators must agree on the outcome category and the decisive evidence, not on identical wording. The accepted Builder work in this family, Prediction Resolver and Precedent Court, shares one trait: GenLayer judgment is central to the main workflow, not decoration around it. This console puts that judgment one click away.
 
 ```mermaid
 flowchart LR
-    A[Fix the rules<br/>criteria + source URL] --> C[GenLayer validators]
-    B[Submit public evidence<br/>README, repo, report] --> C
-    C -->|gl.nondet.web.render<br/>LLM applies criteria| D{Equivalence Principle}
-    D --> E[Agent Work Judge<br/>APPROVED / REJECTED / NEEDS_REVIEW]
-    D --> F[Prediction Resolver<br/>YES / NO / UNRESOLVED]
-    E --> G[Verdict + reason on-chain]
-    F --> G
+    A[Browser form<br/>claim + criteria + evidence URL] -->|genlayer-js writeContract| B[Precedent Court v2<br/>file_case, rule]
+    B --> C[GenLayer validators<br/>fetch evidence, apply criteria]
+    C -->|Equivalence Principle| D[Verdict + relation + reason<br/>stored on-chain]
+    D -->|readContract get_case| E[Console shows verdict]
+    F[Prediction Resolver<br/>get_market, payout_for] -->|readContract| G[Console shows outcome + payout]
 ```
 
-## The two contracts
+## Contracts
 
-### Agent Work Judge
+### Precedent Court v2, Studio
 
-For bounty payout, escrow release, milestone tranches, and agent-to-agent disputes.
+Stare decisis for the agentic economy. Every ruling enters an on-chain precedent ledger, exact repeat filings reload earlier rulings from stored cases even after ledger eviction, and deviation must be named.
 
 | Item | Value |
 | --- | --- |
-| Contract | `0xaf3816028eEf12c303102B936887B8D93A03F035` |
-| Explorer | https://explorer-studio-next.genlayer.com/address/0xaf3816028eEf12c303102B936887B8D93A03F035 |
-| Source | https://github.com/Bimobudimantoro/genlayer-agent-work-judge |
+| Contract | `0x22B14A028099345223EF4c28a92bD72eE494D348` |
+| Explorer | https://explorer-studio.genlayer.com/address/0x22B14A028099345223EF4c28a92bD72eE494D348 |
+| Source | https://github.com/Bimobudimantoro/genlayer-precedent-court |
 
-```text
-create_task(title, criteria)          open a task with written acceptance criteria
-submit_evidence(task_id, evidence)    attach public HTTPS evidence
-judge(task_id)                        validators fetch evidence and judge it
-get_task(task_id)                     read verdict, reason, and status
-```
+### Prediction Resolver, Studio Next
 
-### Prediction Resolver
-
-For prediction markets with no centralized resolver and no external oracle. The question, resolution criteria, and source are fixed before anyone takes a side, so nobody can move the goalposts after seeing the result.
+Question, resolution criteria, and source fixed before anyone takes a side. Validators fetch the source and resolve YES, NO, or UNRESOLVED, payout pro-rata with full refund if unresolved.
 
 | Item | Value |
 | --- | --- |
@@ -59,41 +59,30 @@ For prediction markets with no centralized resolver and no external oracle. The 
 | Explorer | https://explorer-studio-next.genlayer.com/address/0xC3b1b2e71f257743574a1c53dDE5abb09476A525 |
 | Source | https://github.com/Bimobudimantoro/genlayer-prediction-resolver |
 
-```text
-create_market(question, criteria, source_url)   fix the rules first
-place_position(market_id, side, amount)        YES or NO points by caller
-resolve(market_id)                             validators read the source, once
-get_market(market_id)                          outcome, reason, totals
-payout_for(market_id, address)                 pro-rata payout or full refund
-```
+## Live test evidence, v2
 
-## Live test evidence
-
-Prediction Resolver was tested end to end on GenLayer Studio Next on 13 December 2026. The market asked whether its own README describes YES, NO, and UNRESOLVED outcomes, with the raw README as the agreed source.
+Run 18 December 2026 through the same `genlayer-js` 2.2.1 call path the page uses, ephemeral signer funded by `sim_fundAccount`, state read back after every transaction:
 
 | Step | Transaction | Result |
 | --- | --- | --- |
-| Deploy | [0xda80e7a4...f521bb5](https://explorer-studio-next.genlayer.com/tx/0xda80e7a4ad23754c1bee047282778a6f9b906ce9ebfba7e340956b4b2f521bb5) | FINALIZED, SUCCESS |
-| create_market | [0x369da9a6...b5fec583](https://explorer-studio-next.genlayer.com/tx/0x369da9a6344d5d4da5bec094a6b59adbc4d2c985cb2d7c581894d950b5fec583) | market 0 created |
-| place_position | [0x0fe8d0d3...843bfe](https://explorer-studio-next.genlayer.com/tx/0x0fe8d0d357f7620504cf364992fa8c958d144cca7093503d23cf6c95ed843bfe) | YES, 100 points |
-| resolve | [0x4618d280...4d9800](https://explorer-studio-next.genlayer.com/tx/0x4618d280d79054b58a472895e75d02e66a90ee517132baf4de6e3405344d9800) | outcome **YES** with validator reason |
-
-After resolution, `get_market(0)` returned status `RESOLVED`, outcome `YES`, yes_total 100, no_total 0, and `payout_for(0, creator)` returned **100**.
+| `file_case` | [0xd3b6195f...458c](https://explorer-studio.genlayer.com/tx/0xd3b6195fa93913ada672bd1c0b81d86e9d67a4ea152abcf330044e805809458c) | finalized, total cases 14 to 15, case 14 stored `OPEN` |
+| `rule(14)` | [0x52e1a041...3164d44](https://explorer-studio.genlayer.com/tx/0x52e1a041a7c5a9c47d9fe3dbaf3a6533b8c9b52e4299e4e098900e92f3164d44) | finalized, case 14 `RULED`, verdict `UPHELD`, relation `FOLLOW`, reason "Following Case 13: the evidence lists FOLLOW, DISTINGUISH, OVERRULE, and NO_PRECEDENT under Precedent relations." |
+| `get_market(0)` | read only | `RESOLVED`, outcome `YES`, yes_total 100, no_total 0 |
+| `payout_for(0, creator)` | read only | `100` |
 
 ## Run the console
 
-Open `index.html` in any browser, or visit the GitHub Pages deployment. No build step, no dependencies. The console explains both contracts, links to explorer evidence, and prepares the exact contract inputs for Studio.
+Open the GitHub Pages deployment, or serve `index.html` from any static host. No build step. `genlayer-js` loads from the esm.sh CDN pinned at 2.2.1, and Studio RPC allows cross-origin calls.
 
 ## Honest scope
 
-- This console does **not** custody funds and does **not** decide outcomes.
-- The binding verdict always comes from the deployed Intelligent Contract and GenLayer validator consensus.
-- Prediction positions are accounting points for payout calculation, not transferred GEN, so there is no stuck-funds risk in this version.
-- Contracts are deployed on Studio Next, GenLayer's development network.
+- The console does not custody funds and does not decide outcomes. Verdicts come from the deployed contracts and validator consensus.
+- The ephemeral signer and `sim_fundAccount` funding are Studio development conveniences. Production would sign with the user's wallet.
+- Prediction positions are accounting points for payout calculation, not transferred GEN.
+- v1 was rejected because the page only displayed manual instructions. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
-1. Wallet-connected calls from the console instead of copy-paste inputs.
-2. Escrow wiring so an APPROVED verdict releases payment automatically.
-3. Market creation templates for common sources: GitHub releases, official announcements, sports results.
-4. Verdict history page reading past judgments from both contracts.
+1. Wallet-connected signing as an alternative to the ephemeral Studio signer.
+2. Agent Work Judge panel once its corrected contract is redeployed, same submit and read pattern.
+3. Verdict history across both contracts with explorer links per ruling.
