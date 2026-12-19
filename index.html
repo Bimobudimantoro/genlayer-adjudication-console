@@ -35,7 +35,7 @@ footer{color:var(--muted);margin-top:28px;line-height:1.6;font-size:14px}
 <div class="wrap">
 <header>
 <div>
-<span class="badge">v2, live on GenLayer Studio</span>
+<span class="badge">v3, live on GenLayer Studio</span>
 <h1>GenLayer Adjudication Console</h1>
 <p class="sub">This page does not prepare manual instructions. It submits real GenLayer calls from your browser and reads the verdict and payout back from deployed Intelligent Contracts. Validators fetch the public evidence, apply the written criteria, and commit one shared outcome on-chain.</p>
 </div>
@@ -68,7 +68,7 @@ footer{color:var(--muted);margin-top:28px;line-height:1.6;font-size:14px}
 
 <section class="card">
 <h2>File a case and get a verdict, from this page</h2>
-<p>Write the claim and judging criteria, attach a public HTTPS evidence URL, then submit. The page signs with a throwaway in-browser account funded with Studio test GEN, sends <span class="mono" style="padding:2px 6px">file_case</span> to Precedent Court v2, waits for finalization, reads the stored case back, and can then send <span class="mono" style="padding:2px 6px">rule</span> so validators fetch the evidence and store the verdict. No manual Studio steps.</p>
+<p>Write the claim and judging criteria, attach a public HTTPS evidence URL, then submit. The page verifies the filing transaction succeeded and selects your case from the case ID that transaction itself returned, never from the latest global case, so another filing landing in between cannot be selected, ruled, or shown as yours. The page signs with a throwaway in-browser account funded with Studio test GEN, sends <span class="mono" style="padding:2px 6px">file_case</span> to Precedent Court v2, waits for finalization, reads the stored case back, and can then send <span class="mono" style="padding:2px 6px">rule</span> so validators fetch the evidence and store the verdict. No manual Studio steps.</p>
 <label for="claim">Claim</label>
 <textarea id="claim">The linked README says Precedent Court rulings must declare FOLLOW, DISTINGUISH, OVERRULE, or NO_PRECEDENT.</textarea>
 <label for="criteria">Judging criteria</label>
@@ -136,11 +136,85 @@ function showCase(el, raw) {
   return c;
 }
 
+// === filed-case selection BEGIN (v3) ===
+// The steward rejected v2 because it selected the filed case as the latest
+// global ID after finalization: another filing landing in between would be
+// selected, ruled, and displayed as the user's result. v3 never does that.
+// It verifies the filing receipt, uses the case ID returned by that
+// transaction when the receipt exposes it, and otherwise falls back to a
+// fail-closed exact match over only the cases created since filing began.
+function verifyReceiptSuccess(receipt) {
+  if (!receipt || typeof receipt !== "object") throw new Error("receipt missing, cannot verify filing success");
+  const finalized =
+    receipt.statusName === "FINALIZED" || receipt.status === 7 || receipt.status === "FINALIZED" ||
+    (receipt.lifecycle && receipt.lifecycle.state === "finalized");
+  if (!finalized) throw new Error("transaction is not finalized (statusName=" + receipt.statusName + ", lifecycle=" + JSON.stringify(receipt.lifecycle || null) + ")");
+  const lr = receipt.consensus_data && Array.isArray(receipt.consensus_data.leader_receipt)
+    ? receipt.consensus_data.leader_receipt[0] : null;
+  const execOk =
+    receipt.txExecutionResultName === "FINISHED_WITH_RETURN" ||
+    (lr && (lr.execution_result === "SUCCESS" || lr.execution_result === "FINISHED_WITH_RETURN"));
+  if (!execOk) throw new Error("transaction did not finish with a return (txExecutionResultName=" + receipt.txExecutionResultName + ")");
+  if (lr && lr.error) throw new Error("leader receipt carries an error: " + lr.error);
+  return lr;
+}
+
+function txReturnedCaseId(receipt) {
+  const lr = receipt && receipt.consensus_data && Array.isArray(receipt.consensus_data.leader_receipt)
+    ? receipt.consensus_data.leader_receipt[0] : null;
+  if (!lr || lr.result === undefined || lr.result === null) return null;
+  const r = lr.result;
+  // Verified shape on Studio (genlayer-js 2.2.1 receipt): result is
+  // { status: "return", payload: { readable: "<case_id>" } }.
+  if (typeof r === "object") {
+    if (r.status && r.status !== "return") return null;
+    const readable = r.payload && r.payload.readable;
+    if (typeof readable === "string" && /^\d+$/.test(readable.trim())) return Number(readable.trim());
+    if (typeof readable === "number" && Number.isInteger(readable)) return readable;
+    return null;
+  }
+  if (typeof r === "number" && Number.isInteger(r)) return r;
+  if (typeof r === "bigint") return Number(r);
+  if (typeof r === "string" && /^\d+$/.test(r.trim())) return Number(r.trim());
+  return null; // opaque return encoding: caller falls back to exact match
+}
+
+function caseMatchesFiling(c, filer, claim, criteria, evidenceUrl) {
+  return !!c &&
+    String(c.filer || "").toLowerCase() === String(filer).toLowerCase() &&
+    c.claim === claim.slice(0, 300) &&
+    c.criteria === criteria.slice(0, 1000) &&
+    c.evidence_url === evidenceUrl;
+}
+
+async function selectFiledCase({ receipt, before, after, filer, claim, criteria, evidenceUrl, readCase }) {
+  verifyReceiptSuccess(receipt);
+  if (!(after > before)) throw new Error("case count did not grow (" + before + " to " + after + "), filing not visible, refusing to guess a case");
+  const returnedId = txReturnedCaseId(receipt);
+  if (returnedId !== null) {
+    if (returnedId < before || returnedId >= after)
+      throw new Error("transaction returned case " + returnedId + " outside the new-case window starting at " + before + " with total " + after + ", refusing to select it");
+    const stored = await readCase(returnedId);
+    if (!caseMatchesFiling(stored, filer, claim, criteria, evidenceUrl))
+      throw new Error("case " + returnedId + " returned by the transaction does not match this filer/claim/criteria/evidence, refusing to select it");
+    return { caseId: returnedId, source: "case ID returned by the filing transaction", stored };
+  }
+  const matches = [];
+  for (let id = before; id < after; id++) {
+    const stored = await readCase(id);
+    if (caseMatchesFiling(stored, filer, claim, criteria, evidenceUrl)) matches.push({ caseId: id, stored });
+  }
+  if (matches.length !== 1)
+    throw new Error("exact-match verification found " + matches.length + " matching new cases (need exactly 1), refusing to guess");
+  return { caseId: matches[0].caseId, source: "fail-closed exact match on filer, claim, criteria, evidence", stored: matches[0].stored };
+}
+// === filed-case selection END (v3) ===
+
 async function loadLive() {
   try {
     const total = Number(await court.readContract({ address: COURT, functionName: "total_cases", args: [] }));
     const latest = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(total - 1)] });
-    $('courtState').innerHTML = 'Total cases on-chain: <b>' + total + '</b>\nLatest case ' + (total - 1) + ':\n';
+    $('courtState').innerHTML = 'Total cases on-chain: <b>' + total + '</b>\nLatest case on-chain (whoever filed it, not your filing): ' + (total - 1) + ':\n';
     const d = document.createElement('div'); showCase(d, latest); $('courtState').appendChild(d);
   } catch (e) { $('courtState').innerHTML = '<span class="bad">Live read failed:</span> ' + e.message; }
   try {
@@ -180,17 +254,25 @@ async function sendWrite(functionName, args, el, label) {
 
 $('fileBtn').addEventListener('click', async () => {
   const btn = $('fileBtn'); btn.disabled = true;
+  filedCaseId = null; $('ruleBtn').disabled = true;
   try {
+    const claim = $('claim').value.trim(), criteria = $('criteria').value.trim(), evidenceUrl = $('evidence').value.trim();
     const before = Number(await court.readContract({ address: COURT, functionName: "total_cases", args: [] }));
-    const { hash } = await sendWrite("file_case", [$('claim').value.trim(), $('criteria').value.trim(), $('evidence').value.trim()], $('fileResult'), 'file_case');
+    const { hash, receipt } = await sendWrite("file_case", [claim, criteria, evidenceUrl], $('fileResult'), 'file_case');
     const after = Number(await court.readContract({ address: COURT, functionName: "total_cases", args: [] }));
-    filedCaseId = after - 1;
-    const stored = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(filedCaseId)] });
-    $('fileResult').innerHTML = '<span class="ok">file_case finalized.</span> Cases ' + before + ' to ' + after + '. New case id ' + filedCaseId + ' read back from contract:\n<a href="https://explorer-studio.genlayer.com/tx/' + hash + '">' + hash + '</a>\n';
-    const d = document.createElement('div'); showCase(d, stored); $('fileResult').appendChild(d);
+    const selected = await selectFiledCase({
+      receipt, before, after, filer: account.address, claim, criteria, evidenceUrl,
+      readCase: async id => { const raw = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(id)] }); return typeof raw === "string" ? JSON.parse(raw) : raw; }
+    });
+    filedCaseId = selected.caseId;
+    $('fileResult').innerHTML = '<span class="ok">file_case finalized and verified.</span> Cases ' + before + ' to ' + after + '. Your case id ' + filedCaseId + ' selected by ' + selected.source + ', read back from contract:\n<a href="https://explorer-studio.genlayer.com/tx/' + hash + '">' + hash + '</a>\n';
+    const d = document.createElement('div'); showCase(d, selected.stored); $('fileResult').appendChild(d);
     $('caseId').value = filedCaseId;
     $('ruleBtn').disabled = false;
-  } catch (e) { $('fileResult').innerHTML = '<span class="bad">file_case failed:</span> ' + e.message; }
+  } catch (e) {
+    filedCaseId = null; $('ruleBtn').disabled = true;
+    $('fileResult').innerHTML = '<span class="bad">file_case failed or could not be verified, no case selected and rule stays disabled:</span> ' + e.message;
+  }
   btn.disabled = false;
 });
 
@@ -198,7 +280,8 @@ $('ruleBtn').addEventListener('click', async () => {
   if (filedCaseId === null) return;
   const btn = $('ruleBtn'); btn.disabled = true;
   try {
-    const { hash } = await sendWrite("rule", [BigInt(filedCaseId)], $('fileResult'), 'rule');
+    const { hash, receipt } = await sendWrite("rule", [BigInt(filedCaseId)], $('fileResult'), 'rule');
+    verifyReceiptSuccess(receipt);
     const stored = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(filedCaseId)] });
     $('fileResult').innerHTML = '<span class="ok">rule finalized, verdict read back from contract:</span>\n<a href="https://explorer-studio.genlayer.com/tx/' + hash + '">' + hash + '</a>\n';
     const d = document.createElement('div'); showCase(d, stored); $('fileResult').appendChild(d);

@@ -8,15 +8,15 @@ An open-source web console that talks directly to deployed GenLayer Intelligent 
 
 Live: https://bimobudimantoro.github.io/genlayer-adjudication-console/
 
-Changelog: [CHANGELOG.md](CHANGELOG.md), v1 rejected for manual instructions, v2 submits and reads on-chain.
+Changelog: [CHANGELOG.md](CHANGELOG.md), v1 rejected for manual instructions, v2 submits and reads on-chain, v3 selects the filed case from the filing transaction itself, never the latest global case.
 
 ## What the page does
 
 | Action in the page | Contract call | What you see |
 | --- | --- | --- |
-| Page load | Precedent Court v2 `total_cases`, `get_case(latest)` | live case count and latest verdict, relation, reason |
+| Page load | Precedent Court v2 `total_cases`, `get_case(latest)` | live case count and latest on-chain verdict, clearly labelled as whoever filed it, not your filing |
 | Page load | Prediction Resolver `get_market(0)`, `payout_for(0, creator)` | resolved outcome and payout read from state |
-| Submit file_case on-chain | Precedent Court v2 `file_case(claim, criteria, evidence_url)` | tx hash, finalization, new case read back `OPEN` |
+| Submit file_case on-chain | Precedent Court v2 `file_case(claim, criteria, evidence_url)` | tx hash, receipt verified finalized with a return, your case selected by the case ID that transaction returned (fail-closed exact match on filer, claim, criteria, evidence if the return is not exposed), read back `OPEN`; rule stays disabled until selection is verified |
 | Submit rule and read verdict | Precedent Court v2 `rule(case_id)` | validators fetch evidence, verdict stored, page reads `UPHELD` / `REJECTED` / `UNDECIDED` plus FOLLOW / DISTINGUISH / OVERRULE / NO_PRECEDENT |
 | Read any verdict or payout | `get_case(id)`, `get_market(id)`, `payout_for(id, address)` | live state for any id |
 
@@ -58,6 +58,16 @@ Question, resolution criteria, and source fixed before anyone takes a side. Vali
 | Contract | `0xC3b1b2e71f257743574a1c53dDE5abb09476A525` |
 | Explorer | https://explorer-studio-next.genlayer.com/address/0xC3b1b2e71f257743574a1c53dDE5abb09476A525 |
 | Source | https://github.com/Bimobudimantoro/genlayer-prediction-resolver |
+
+## Live test evidence, v3
+
+Run 19 December 2026, the steward's intervening-filing scenario. Two ephemeral accounts filed back to back on Precedent Court v2: filing A finalized as case 15, then filing B from a different account finalized as case 16 and became the latest global case before A's selection ran (total 15 to 17). The exact selection function shipped in `index.html` was extracted and run against the live readback: it selected case 15 for filer A by the case ID returned by A's transaction, and also selected case 15 through the fail-closed exact-match fallback with the return value masked. Selecting the latest global case, the v2 behaviour, would have picked case 16, the other filer's case. A non-finalized receipt, zero exact matches, and two exact matches all abort selection with rule disabled. Honest scope: B was filed after A finalized and before A's selection read, which reproduces the steward's visible order; it does not claim timing control inside finalization itself.
+
+| Step | Transaction | Result read back |
+| --- | --- | --- |
+| `file_case` A | [0xd865a28d...e0a022](https://explorer-studio.genlayer.com/tx/0xd865a28d2c3d962f9f6de95d9f8009086bb9587243f1b8cdf4bbfd8836e0a022) | finalized, `FINISHED_WITH_RETURN`, leader receipt return readable `15`, case 15 stored `OPEN` under filer A |
+| `file_case` B (intervening, other account) | [0x8d595f78...0e621](https://explorer-studio.genlayer.com/tx/0x8d595f78652a01f9a06f03568a57aa8b170a3758d34c9f218b23ece97220e621) | finalized, return readable `16`, case 16 latest global, filer B |
+| Selection for A with total 15 to 17 | read only | case 15 selected by tx return and by exact-match fallback, never case 16 |
 
 ## Live test evidence, v2
 
