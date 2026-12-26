@@ -35,7 +35,7 @@ footer{color:var(--muted);margin-top:28px;line-height:1.6;font-size:14px}
 <div class="wrap">
 <header>
 <div>
-<span class="badge">v3, live on GenLayer Studio</span>
+<span class="badge">v4, live on GenLayer Studio</span>
 <h1>GenLayer Adjudication Console</h1>
 <p class="sub">This page does not prepare manual instructions. It submits real GenLayer calls from your browser and reads the verdict and payout back from deployed Intelligent Contracts. Validators fetch the public evidence, apply the written criteria, and commit one shared outcome on-chain.</p>
 </div>
@@ -123,18 +123,69 @@ const court = createClient({ chain: studionet, endpoint: "https://studio.genlaye
 const market = createClient({ chain: studioDevnet });
 let filedCaseId = null;
 
+// === safe rendering BEGIN (v4) ===
+// Steward request 27 Dec 2026: a filed case whose unrestricted claim
+// contains markup must not change the verdict display. Every contract or
+// user field below is rendered only through textContent or a text node,
+// fixed formatting is separate DOM nodes created in code, and links are
+// built by setting the href property only after http/https validation.
+// No dynamic data is ever assigned as HTML anywhere in this page.
+function txt(value) { return document.createTextNode(String(value ?? "")); }
+function span(cls, value) {
+  const n = document.createElement("span");
+  if (cls) n.className = cls;
+  n.textContent = String(value ?? "");
+  return n;
+}
+function safeHref(url) {
+  try {
+    const u = new URL(String(url ?? ""));
+    return (u.protocol === "https:" || u.protocol === "http:") ? u.href : null;
+  } catch { return null; }
+}
+function txLink(hash) {
+  const a = document.createElement("a");
+  const h = String(hash ?? "");
+  if (/^0x[0-9a-fA-F]{64}$/.test(h)) a.href = "https://explorer-studio.genlayer.com/tx/" + h;
+  a.textContent = h;
+  return a;
+}
+function showError(el, label, e) {
+  el.replaceChildren(span("bad", label + " "), txt(e && e.message ? e.message : String(e)));
+}
 function showCase(el, raw) {
   const c = typeof raw === "string" ? JSON.parse(raw) : raw;
-  el.innerHTML =
-    '<span class="big">' + (c.verdict || c.status) + '</span>' +
-    (c.precedent_relation ? ' &nbsp;<span class="ok">' + c.precedent_relation + '</span>' : '') +
-    '\nStatus: ' + c.status +
-    '\nClaim: ' + c.claim +
-    (c.reason ? '\nReason: ' + c.reason : '') +
-    (c.counterargument ? '\nCounterargument: ' + c.counterargument : '') +
-    (c.exact_repeat_of ? '\nExact repeat of case: ' + c.exact_repeat_of : '');
+  const nodes = [span("big", c.verdict || c.status)];
+  if (c.precedent_relation) nodes.push(txt("  "), span("ok", c.precedent_relation));
+  nodes.push(txt("\nStatus: "), txt(c.status), txt("\nClaim: "), txt(c.claim));
+  if (c.criteria) nodes.push(txt("\nCriteria: "), txt(c.criteria));
+  if (c.evidence_url) {
+    nodes.push(txt("\nEvidence: "));
+    const href = safeHref(c.evidence_url);
+    if (href) {
+      const a = document.createElement("a");
+      a.href = href;
+      a.textContent = String(c.evidence_url);
+      nodes.push(a);
+    } else nodes.push(txt(c.evidence_url));
+  }
+  if (c.filer) nodes.push(txt("\nFiler: "), txt(c.filer));
+  if (c.reason) nodes.push(txt("\nReason: "), txt(c.reason));
+  if (c.counterargument) nodes.push(txt("\nCounterargument: "), txt(c.counterargument));
+  if (c.exact_repeat_of) nodes.push(txt("\nExact repeat of case: "), txt(c.exact_repeat_of));
+  el.replaceChildren(...nodes);
   return c;
 }
+function showMarket(el, m, payoutText) {
+  const nodes = [span("big", m.outcome || m.status), txt("  "), span("ok", m.status),
+    txt("\nQuestion: "), txt(m.question)];
+  if (m.reason) nodes.push(txt("\nReason: "), txt(m.reason));
+  if (m.yes_total !== undefined || m.no_total !== undefined)
+    nodes.push(txt("\nYES total: "), txt(m.yes_total), txt("  NO total: "), txt(m.no_total));
+  nodes.push(txt("\n"), span("ok", payoutText));
+  el.replaceChildren(...nodes);
+}
+// === safe rendering END (v4) ===
 
 // === filed-case selection BEGIN (v3) ===
 // The steward rejected v2 because it selected the filed case as the latest
@@ -214,19 +265,16 @@ async function loadLive() {
   try {
     const total = Number(await court.readContract({ address: COURT, functionName: "total_cases", args: [] }));
     const latest = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(total - 1)] });
-    $('courtState').innerHTML = 'Total cases on-chain: <b>' + total + '</b>\nLatest case on-chain (whoever filed it, not your filing): ' + (total - 1) + ':\n';
-    const d = document.createElement('div'); showCase(d, latest); $('courtState').appendChild(d);
-  } catch (e) { $('courtState').innerHTML = '<span class="bad">Live read failed:</span> ' + e.message; }
+    const totalNode = document.createElement('b'); totalNode.textContent = String(total);
+    const d = document.createElement('div'); showCase(d, latest);
+    $('courtState').replaceChildren(txt('Total cases on-chain: '), totalNode,
+      txt('\nLatest case on-chain (whoever filed it, not your filing): '), txt(total - 1), txt(':\n'), d);
+  } catch (e) { showError($('courtState'), 'Live read failed:', e); }
   try {
     const m = JSON.parse(await market.readContract({ address: MARKET, functionName: "get_market", args: [0n] }));
     const payout = await market.readContract({ address: MARKET, functionName: "payout_for", args: [0n, m.creator] });
-    $('marketState').innerHTML =
-      '<span class="big">' + m.outcome + '</span> &nbsp;<span class="ok">' + m.status + '</span>' +
-      '\nQuestion: ' + m.question +
-      '\nReason: ' + m.reason +
-      '\nYES total: ' + m.yes_total + ' &nbsp; NO total: ' + m.no_total +
-      '\n<span class="ok">payout_for(0, creator) = ' + String(payout) + ' points</span>';
-  } catch (e) { $('marketState').innerHTML = '<span class="bad">Live read failed:</span> ' + e.message; }
+    showMarket($('marketState'), m, 'payout_for(0, creator) = ' + String(payout) + ' points');
+  } catch (e) { showError($('marketState'), 'Live read failed:', e); }
 }
 loadLive();
 
@@ -247,7 +295,8 @@ async function sendWrite(functionName, args, el, label) {
     address: COURT, functionName, args, value: 0n,
     fees: { distribution: est.distribution, feeValue: est.feeValue }
   });
-  el.innerHTML = label + ': transaction submitted.\n<a href="https://explorer-studio.genlayer.com/tx/' + hash + '">' + hash + '</a>\nWaiting for finalization, validator consensus can take a minute...';
+  el.replaceChildren(txt(label + ': transaction submitted.\n'), txLink(hash),
+    txt('\nWaiting for finalization, validator consensus can take a minute...'));
   const receipt = await court.waitForTransactionReceipt({ hash, waitUntil: "finalized", retries: 180, interval: 5000 });
   return { hash, receipt };
 }
@@ -265,13 +314,15 @@ $('fileBtn').addEventListener('click', async () => {
       readCase: async id => { const raw = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(id)] }); return typeof raw === "string" ? JSON.parse(raw) : raw; }
     });
     filedCaseId = selected.caseId;
-    $('fileResult').innerHTML = '<span class="ok">file_case finalized and verified.</span> Cases ' + before + ' to ' + after + '. Your case id ' + filedCaseId + ' selected by ' + selected.source + ', read back from contract:\n<a href="https://explorer-studio.genlayer.com/tx/' + hash + '">' + hash + '</a>\n';
-    const d = document.createElement('div'); showCase(d, selected.stored); $('fileResult').appendChild(d);
+    const d = document.createElement('div'); showCase(d, selected.stored);
+    $('fileResult').replaceChildren(span('ok', 'file_case finalized and verified.'),
+      txt(' Cases '), txt(before), txt(' to '), txt(after), txt('. Your case id '), txt(filedCaseId),
+      txt(' selected by '), txt(selected.source), txt(', read back from contract:\n'), txLink(hash), txt('\n'), d);
     $('caseId').value = filedCaseId;
     $('ruleBtn').disabled = false;
   } catch (e) {
     filedCaseId = null; $('ruleBtn').disabled = true;
-    $('fileResult').innerHTML = '<span class="bad">file_case failed or could not be verified, no case selected and rule stays disabled:</span> ' + e.message;
+    showError($('fileResult'), 'file_case failed or could not be verified, no case selected and rule stays disabled:', e);
   }
   btn.disabled = false;
 });
@@ -283,10 +334,11 @@ $('ruleBtn').addEventListener('click', async () => {
     const { hash, receipt } = await sendWrite("rule", [BigInt(filedCaseId)], $('fileResult'), 'rule');
     verifyReceiptSuccess(receipt);
     const stored = await court.readContract({ address: COURT, functionName: "get_case", args: [BigInt(filedCaseId)] });
-    $('fileResult').innerHTML = '<span class="ok">rule finalized, verdict read back from contract:</span>\n<a href="https://explorer-studio.genlayer.com/tx/' + hash + '">' + hash + '</a>\n';
-    const d = document.createElement('div'); showCase(d, stored); $('fileResult').appendChild(d);
+    const d = document.createElement('div'); showCase(d, stored);
+    $('fileResult').replaceChildren(span('ok', 'rule finalized, verdict read back from contract:'),
+      txt('\n'), txLink(hash), txt('\n'), d);
     loadLive();
-  } catch (e) { $('fileResult').innerHTML = '<span class="bad">rule failed:</span> ' + e.message; }
+  } catch (e) { showError($('fileResult'), 'rule failed:', e); }
   btn.disabled = false;
 });
 
@@ -294,7 +346,7 @@ $('readCaseBtn').addEventListener('click', async () => {
   try {
     const id = BigInt($('caseId').value || "0");
     showCase($('caseResult'), await court.readContract({ address: COURT, functionName: "get_case", args: [id] }));
-  } catch (e) { $('caseResult').innerHTML = '<span class="bad">Read failed:</span> ' + e.message; }
+  } catch (e) { showError($('caseResult'), 'Read failed:', e); }
 });
 
 $('payoutBtn').addEventListener('click', async () => {
@@ -302,11 +354,8 @@ $('payoutBtn').addEventListener('click', async () => {
     const id = BigInt($('marketId').value || "0");
     const m = JSON.parse(await market.readContract({ address: MARKET, functionName: "get_market", args: [id] }));
     const payout = await market.readContract({ address: MARKET, functionName: "payout_for", args: [id, $('payoutAddr').value.trim()] });
-    $('payoutResult').innerHTML =
-      '<span class="big">' + (m.outcome || m.status) + '</span> &nbsp;<span class="ok">' + m.status + '</span>' +
-      '\nQuestion: ' + m.question + '\nReason: ' + m.reason +
-      '\n<span class="ok">payout_for(' + String(id) + ', address) = ' + String(payout) + ' points</span>';
-  } catch (e) { $('payoutResult').innerHTML = '<span class="bad">Read failed:</span> ' + e.message; }
+    showMarket($('payoutResult'), m, 'payout_for(' + String(id) + ', address) = ' + String(payout) + ' points');
+  } catch (e) { showError($('payoutResult'), 'Read failed:', e); }
 });
 </script>
 </body>

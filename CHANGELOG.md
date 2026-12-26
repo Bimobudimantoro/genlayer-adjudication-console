@@ -1,5 +1,23 @@
 # Changelog
 
+## v4, 27 December 2026
+
+Steward request on the v3 submission, verbatim: "Read a filed case whose unrestricted claim contains markup that changes the verdict display. The browser can display a false verdict even though the stored consensus verdict is unchanged. Render contract fields with textContent, using separate DOM nodes for fixed formatting. Respond by Jan 3, 2027. Without a response, this submission will be rejected automatically."
+
+The steward was right: v3 built the verdict panel, market panel, transaction links, and error messages by interpolating contract and user fields into HTML strings, so markup inside a claim could inject elements and display a false verdict over the stored one.
+
+What changed:
+
+- Every rendering path audited and rewritten: case verdict, relation, status, claim, criteria, evidence URL, filer, reason, counterargument, exact-repeat marker, market outcome, question, reason, totals, payout, case counts, transaction hashes, selection source, and all error messages.
+- Contract and user fields render only through `textContent` or text nodes. Fixed formatting (verdict size, relation and payout highlighting, error label, bold count) is separate DOM nodes created in code, assembled with `replaceChildren`.
+- Links are built by setting the `href` property only after validation: evidence URLs must parse as http or https, transaction links only for a valid 32-byte hash. Anything else renders as plain text.
+- No dynamic data is assigned as HTML anywhere in the page. A grep of the shipped `index.html` finds zero `innerHTML`, `insertAdjacentHTML`, `document.write`, or `outerHTML` sinks.
+- The v3 filed-case selection logic is untouched: receipt verification, transaction-returned case ID, fail-closed exact match.
+
+Live test, 27 December 2026, steward scenario: case 17 filed on Precedent Court v2 (`0x22B14A028099345223EF4c28a92bD72eE494D348`) with a claim containing `</span><h1>VERDICT: REJECTED</h1><img src=x onerror=alert(1)><script>alert(2)</script>` before the true statement about the linked README (file tx `0x350c70e0e8b47fb730fffac9db04eda927a94be02f21411ffe8db4c6c240d972`, claim stored verbatim, case `OPEN`). Ruled in tx `0x41bfd2b276b40743c0edf058f1dfacda144bcb6d6215e653b0f637456a76947a`: stored state read back `RULED`, verdict `UPHELD`, relation `FOLLOW`, the opposite of the fake verdict in the claim. The shipped rendering functions extracted from `index.html` were run in a DOM against that stored case: payload shown as literal text, no `h1`/`img`/`script` element created, no event-handler attribute, displayed verdict `UPHELD` equal to the stored verdict. Hostile market fields and error text, a `javascript:` href, and a malformed transaction hash were also rendered safely in the same test.
+
+Known limitation: unchanged, the ephemeral signer is a Studio development convenience, not mainnet custody.
+
 ## v3, 19 December 2026
 
 v2 was rejected on review 19 December 2026. Steward reason, verbatim: "Another filing becomes visible after this browser's filing and before its post-finalization count read. The browser selects the other case, can rule it if still open, and displays its verdict as the result of the user's filing. Verify filing success and use the case ID returned by that transaction, not the latest global ID."
